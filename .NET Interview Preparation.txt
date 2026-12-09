@@ -120,7 +120,7 @@ Middleware :- It is a component in ASP .Net Core, HTTP Request and Response pipe
 	Configured in the Configure() of Startup.cs
 	app.UseCorsPolicy(), app.UseAuthentication(), app.UseLogging(), app.UseHttpRedirection(), app.UseRouting();
 
-Request Delegates - Actual Fn that Handles/Controls the flow of each Http Request from one middleware to another.     public delegate Task RequestDelegate(HttpContext context);
+Request Delegates - Actual fn that Handles/Controls the flow of each Http Request from one middleware to another.     public delegate Task RequestDelegate(HttpContext context);
 	Request Delegate is a function that takes an HttpContext object (which holds the Http Request and Response) and returns a Task.
 When an HTTP request hits your server, .NET wraps the raw request into an HttpContext and passes it to the first Request Delegate.
 
@@ -129,6 +129,8 @@ When an HTTP request hits your server, .NET wraps the raw request into an HttpCo
 -> Map() - The Branching Delegate - Split the pipeline into branches based on the request's URL path. 
 			If the incoming request matches the path specified, .NET reroutes the request into a completely separate mini-pipeline containing its own set of delegates.
 -> MapWhen(),  UseWhen()
+
+	Maps are used for Mapping the execution flow to the correct Controller Endpoint  app.MapControllers();  It is present at the end of the Middleware pipeline.
 
 There is a sequence, Each Middleware plays its part on the request and passes it to the next middleware.
 
@@ -144,6 +146,8 @@ Custom Middlewares can be used in another Apps as well.
 	return builder.UseMiddleware<CustomMiddleware>();
 
 	Eurofins we used services.AddTransactionLogServices(configuration)  for the Transaction/Performance Logging.
+	
+	app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 Always use await _next(); in the Middleware to prevent breaking the middleware pipeline.
 
@@ -166,11 +170,11 @@ What are all json files available in .Net Application ?
 -> AppSettings.json & AppSettings.development.json
 -> Protect.json and Bundle.json
 
-Default Project Structure of .Net Application :- 
+Default Project Structure of .Net Application :-
 -> WWWRoot - To store static files (images, json, js, css)
 -> Program.cs - Actual Entry Point of the Application
 -> Startup.cs - Configure Services and required pipelines
--> AppSettings.json - To store all the Configuration Settings like Connection String, etc. 
+-> AppSettings.json - To store all the Configuration Settings like Connection String, etc.
 
 Program.cs:- Entry point of any .Net Core Application via Main() method.
 	It registers IIS Integration Server and creates a Host using IWebHostBuilder.
@@ -235,11 +239,11 @@ UserController Constructor
 					
 ASP.NET works from the bottom - upward for creating Instances.
 
-Step 1:- Registeration - Before Application can serve a single request, it needs a blueprint. (Application Startup proces, occurs in Program.cs or Startup.cs inside Service Collection)
+Step 1:- Registeration - Before Application can serve a single request, it needs a blueprint. (Application Startup process, occurs in Program.cs or Startup.cs inside Service Collection)
 			builder.Services.AddScoped<IEmailService, EmailService>();
 			builder.Services.AddScoped<UserService, IUserService>();
 		At this point .Net does not create the object, Instead .Net creates a ServiceDescriptor object for each entry and adds it to a massive internal list (ServiceCollection).
-		ServiceDescriptor - It has 3 information - Service Type(Interface - IEmailService), Implemenatation Type(Class_Name - EmailService), and Lifetime (Scoped, Transient, Singleton)
+		ServiceDescriptor - It has 3 information - Service Type(Interface - IEmailService), Implementation Type(Class_Name - EmailService), and Lifetime (Scoped, Transient, Singleton)
 		
 		IEmailService -> EmailService (Scoped)   // If someone asks for IEmailService, create EmailService.
 		IUserService -> UserService (Scoped)      // If someone asks for IUserService, create UserService.
@@ -347,7 +351,7 @@ These tools provide Visual Dashboard, Generate Alerts and allows us to write com
 How to trace logs across multiple services ?
 	- Correlation IDs 
 	When a request hits our APIs, we generate a GUID (Correlation Id).
-	Pass this Id in the HTTP Header to all the subsequent microsevice involved.
+	Pass this Id in the HTTP Header to all the subsequent microservice involved.
 	Configure Serilog to attach the Correlation Id to every single log entry. 
 	While looking in the Dashboard, Searching for the Correlation ID would give exact journey of the request.
 
@@ -439,7 +443,7 @@ Using MediatR, We can keep Handlers separate and single responsibility.
 	Internally MediatR :- Receives GetStreakSummaryQuery  ➜  Identifies the handler  ➜  Resolves handler using DI  ➜  Calls handle() ➜  Waits for result and retunrs it back to Controller.
 
 REST API - Restful APIs - Representational STATE Transfer Application Programming Interface
-		CSSUCL
+		(CSSUCL)
 	1. Client and Server should always be Independant & Separated (Angular & .NET)
 	2. Stateless - Server should not store anything about the HTTP Request. No STATE Management.
 	3. Uniform Interface - URL should be clear and simple (eg - api/ConsolidatedOverview/OrderListSearch)
@@ -472,6 +476,7 @@ Authorization - What are you allowed to do? (Permissions or Roles)
 JWT Token Authentication and Role Based Authorization
 	It is a compact self-contained way of transmitting user identity between client and server.
 	In ASP.Net core we use JWT as it is Stateless Authentication. Each Token has the User details which is verified with each request.
+	JWT itself is neither authentication nor authorization. It is a token format that can carry identity and permission information.
 
 Token generation typically occurs in a login or authentication method, when a user's credential are verified 
 Start by using the JWTSecurityTokenHandler
@@ -485,8 +490,6 @@ There is a Refresh Token strategy, when token expires user requests for a new ac
 Access Tokens are short lived (15 mins). So that if someone steals the tokens, he does not have access for very long.
 But the users access also gets removed after 15 mins. They should not login again and use.
 Refresh Token provides new Access Token. When the User does the Authentication then it returns Access Token + Refresh Token.
-
-JWT itself is neither authentication nor authorization. It is a token format that can carry identity and permission information.
 
 JWT (JSON Web Token) Token based Authentication via UseAddAuthentication(), UseAuthorization().
 For Authorization, we can use Roles and Policies with [Authorize] attr on controllers and Services.   // [Authorize(Permissions.Admin)]
@@ -564,17 +567,18 @@ Why not use OAuth Access tokens for Identity ? (As OAuth Token can have User Inf
 		ID Token -> Your Application
 	
 Scenario 1 :- Traditional Login - Imagine If a website has its own LogIn. User enters his Credentials. Website checks its Database, Validates the User from User Table.
-		NO OIDC. NO GOOGLE NOTHING.  INDEPENDANT LOGIN.
+		NO OIDC. NO GOOGLE NOTHING.  INDEPENDENT LOGIN.
 				If the User is already logged in using Applications LogIn, Googles ID Token is of no Use and not required at all.
-Scenario 2 :- Login Using Google, etc.. - Website does not has it's own Login Functionality. It TRUSTS GOOGLE. Application May or May not have seen User before.
+
+Scenario 2 :- If the Website/Application needs to access Google Photos/Drive, Application would need access/permission to Google Photos/Drive APIs.
+				User --> Approves access via Google --> Google Issues Access Token --> Application receives and It can now call Google Drive API/Google Photos API
+		Authorization - OAuth
+
+Scenario 3 :- Login Using Google, etc.. - Website does not has it's own Login Functionality. It TRUSTS GOOGLE. Application May or May not have seen User before.
 				User Clicks Continue with Google, Google handles Username, Password, MFA, Security checks and Validates the User. After Successful Login to Google, Google 					sends ID Token to the Application.
 				Now Application knows User is John.  Google is the 'Identity Provider'.
 					The application didn't authenticate the user. Google did. Application is trusting Google's authentication.
-	*Scenario 2 is essentially what 'OIDC' provides. 	OIDC is primarily useful: at login time to establish identity.
-
-Scenario 3 :- If the Website/Application needs to access Google Photos/Drive, Application would need access/permission to Google Photos/Drive APIs.
-				User --> Approves access via Google --> Google Issues Access Token --> Application receives and It can now call Google Drive API/Google Photos API
-		Authorization - OAuth
+	*Scenario 3 is essentially what 'OIDC' provides. 	OIDC is primarily useful: at login time to establish identity.
 
 Now in recent times, whenever we use Continue with Google, Google validates and sends both ID Token + Access Token. So basically we use OIDC everywhere, which is internally built on top of OAuth.
 
@@ -590,7 +594,7 @@ Entity Framework Core - It is an open-source, light-weight and cross-platform OR
 	It allows us to interact with Database using C# classes/objects instead of raw SQL, making Code more readable and maintainable.
 	EF Core acts as a bridge between your C# objects and the relational database, allowing you to perform database operations using C# instead of writing SQL for every operation.
 
-	EF Core translates this C# expression into SQL.
+	EF Core translates the C# expressions into SQL queries.
 		var employees = await context.Employees.ToListAsync();	 // Employees is a C# class based on SQL Table Columns.	     This statement converts to "SELECT * FROM Employees"
 	
 	EF Core translates the LINQ query into the appropriate SQL.
@@ -621,7 +625,7 @@ Include() :-
 	{
 		public int Id { get; set; }
 		public string Name { get; set; }
-		public int DepartmentId { get; set; }
+		public int DepartmentId { get; set; }				// Foreign Key to some other table
 		public Department Department { get; set; }
 	}
 	
@@ -632,7 +636,7 @@ Include() :-
 Change Tracking :- It keeps a track of what entities it loaded and detect what changed so it can generate the correct SQL statements when you call SaveChanges().
 	Drives the changes when SaveChanges() is called.
 
-These are the Entity States - 
+These are the Entity States -
 -> Tracked - By Default when an Entity is fetched it is Tracked. EF remembers it.
 		var employee = context.Employees.First();
 -> Detached - Entity is not being tracked. EF ignores it.  (AsNoTracking())   -- When Data only needs to be displayed and not updated (Only Read Queries), No Intentions of SaveChanges()
@@ -701,7 +705,7 @@ Challenges in EF Core :-
 	Slow complex Queries - Unoptimized queries
 	Migration conflicts 
 
-Efficient LINQ queries can help avoid these issues
+Efficient LINQ queries can help avoid these issues.
 
 If there are queries which EF Core does not support, use FromSQLRaw() or ExecuteSQLRaw() for custom queries.
 
@@ -741,11 +745,17 @@ Threads can be used to execute tasks, workitems, async I/O, timers.
 Async and Await :-
 To write Non-Blocking code that reads like synchronous code.
 It allows I/O bound operations like calling a DB, reading a file or making HTTP call to run asynchronously.
-Instead of a thread sitting idle, waiting for a DB to respond. The Thread is freed up to serve other users which massively improves the scalability of API.
 
 When a method marked with Async hits an await, it does not block the thread.
 Instead the compiler generates a hidden state machine (IAsyncStateMachine).
 It pauses the execution, yields the thread back to the thread-pool and once the awaited task completes, State machine resumes the execution exactly where it left off.
+
+Instead of a thread sitting idle, waiting for a DB to respond. The Thread is freed up to serve other users which massively improves the scalability of API.
+The awaited service request returns a Task representing completion of the HTTP operation.
+When the Task completes, the continuation needs to execute.
+	This is where SynchronizationContext and ConfigureAwait() become important.
+
+	Thread 1 executes GetDataAsync()  ➜  HTTP request starts (returns an incomplete Task)  ➜  state machine saves state & registers continuation. Thread 1 is released ➜  HTTP request completes  ➜  (State Machine resumes) Some thread runs the continuation. It could be Thread 1 or Thread 2.
 
 Mistakes to avoid :- 
 Never use .Result() or .Wait() - It makes the thread wait synchronously for an asynchronous process, which causes Thread Pool Starvation.
@@ -754,12 +764,21 @@ Fire and Forget Tasks - Calling an async method but not putting an await while c
 public async Task Function();
 Dont use async void. Always use async Tasks while method creation. Method should always return a Task.
 If it is void, there is no way User can track the completion of the Method/Task. 
-If an exception is thrown inside async void, it is not caught.
+If an exception is thrown inside async void, it is never caught.
+
+ConfigureAwait() - tells which thread should the continuation task run on.
 
 ConfigureAwait(false);
-It tells the compiler that the continuation of the async method does not need to resume on the exact application thread context it started.
+It tells the compiler that the continuation task of the async method does not need to resume on the exact application thread context it started.
 In Modern ASP.Net Core, there is no synchronizationContext, so it does not prevent Deadlocks anymore.
 	SynchronizationContext in .NET/C#, it is a mechanism that helps code run on the correct thread or execution environment.
+
+Default behaviour of await is ConfigureAwait(true) :- Capture the current SynchronizationContext and use it to schedule the continuation.
+
+**In ASP.NET Core, for example, ConfigureAwait(true) generally doesn't provide UI-thread-like behavior because there is no custom SynchronizationContext by default.
+
+Only for the UI we put ConfigureAwait(true) else everywhere it should be ConfigureAwait(false). So that the Continuation Task runs on the UI thread later, else it throws an exception.
+
 
 Task - A standard task is reference type, it allocates the memory on heap, which has to be cleaned up by GarbageCollector at some point.
 ValueTask - It is a struct, it prevents unnecessary memory allocation. Stack Allocation (Zero GC pressure)
@@ -769,22 +788,26 @@ Task represents asynchronous operation. It may or may not use a thread.
 
 For Heavy CPU bound work - use Task.Run() to explicitly offload complex functionality to background worker thread so it does not freeze the main calling thread.
 
-Task.Run() = CPU-bound work
-async/await = I/O-bound work
+Task.Run() = CPU-bound work :- Work that requires the processor (CPU) to perform calculations or execute instructions.  eg: Generating a large PDF, Compressing or decompressing large files, Machine learning computations.
+	Task.Run() makes CPU bound work asynchronous.
+
+async/await = I/O-bound work :- Work that involves communicating with or waiting for an external resource, such as a database, file system, network, or API. eg: Calling an external REST API, Fetching data from SQL Server.
 
 Anti-Pattern - Never use Task.Run() in APIs.
 ASP.Net Core already runs on Thread Pool. If Task.Run() is used inside an API, it literally steals a second thread from the pool just to offload work from the first thread.
 Under Heavy-traffic it would exhaust the thread-pool and crash the Server.
 
 Concurrently calling multiple external APIs
-var task1 = _api.GetUserAsync();
-var task2 = _api.GetOrderAsync(); 
-await Taks.WhenAll(Task1, Task2);   - Runs both concurrently, waits for both to get completed
+	var task1 = _api.GetUserAsync();
+	var task2 = _api.GetOrderAsync(); 
+	await Task.WhenAll(Task1, Task2);   - Runs both concurrently, waits for both to get completed
+
 Instead of awaiting for 1st task and then awaiting for 2nd task. It starts both tasks immediately and store them in variables.
 Then pass both to Task.WhenAll(), It runs them in parallel.
 
 Task.WhenAll() is asynchronous :- it returns a task that you can await, keeping thread free.
 		It is used when making a known number of independent asynchronous I/O operations, such as calling 2–10 external APIs.
+
 Task.WaitAll() is synchronous :- it physically blocks the current thread until all the tasks are complete.
 
 Parallel.ForEachAsync() :- When we have 1,000 users and want to call an API for each user.
@@ -808,22 +831,30 @@ Usually by calling .GetAwaiter().GetResult()
 It is dangerous because it ties up 2 threads. (1 waiting for sync and another for finishing async) Leads to Thread Pool Exhaustion.
 
 
-Hosted Service - Most Powerful Features in ASP.Net Core (also easiest places to create prod problems)
-	Memory Leaks, Duplicate processing, Thread Exhaustion, Stuck Jobs or even silently broken bg system.
+'Hosted Service' - Most Powerful Features in ASP.Net Core (also easiest places to create prod problems)			(IHostedService)
+	Issues: Memory Leaks, Duplicate processing, Thread Exhaustion, Stuck Jobs or even silently broken bg system.
 
-A Hosted Service is a long running background process that runs independently from incoming HTTP Requests.
-Unlike Controller which only executes when users calls the API.
-Hosted service starts automatically when the application starts and continue running in the background until application Shuts down.
-Implemented using 'IHostedService' or 'BackgroundService'.
-Hosted Services are Singleton by default.
+A Hosted Service is a long running background process that runs independently from incoming HTTP Requests. Hosted Services are Singleton by default.
+	Hosted service starts automatically when the application Starts and continues running in the background until application Shuts down. Unlike Controller which executes when users calls API.
+		**A Hosted Service is not necessarily a continuously running loop. It can simply perform initialization and shutdown logic.
+
+Implemented using 'IHostedService'. 
+
 They are extremely useful for automation, recurring tasks, monitoring systems, and async bg processing.
 eg :- Sending scheduled Email, processing RabbitMq or KAFKA Queues, generating reports, running Recurring Cleanup Jobs.
 
 IHostedService is the lower level interface that gives developers complete control using StartAsync and StopAsync.
+
+'BackgroundService' :- a special type of Hosted Service. eg: Run a task every 10 seconds, Polling an external API periodically, Performing periodic cleanup.
 BackgroundService is an abstract helper class build on top of IHostedService that simplifes the impl by providing ExecuteAsync method. It reduces boilerplate code and create cleaner impl.
 
-When the application Host starts, ASP.Net core resolves all registered Hosted Services from the DI and automatically calls StartAsync on each.
+Whenever your application starts, this background service starts executing.
+It continues running until the application shuts down or the service is stopped.
+
+When the application Host starts, ASP.Net core resolves all registered Hosted Services from the DI and automatically calls StartAsync on each. Repeat until Cancellation.
 On Application shut-down, ASP.Net core sends a cancellationToken.
+
+** Best use of BackgroundServices are continously listening to the message from Queue/Topic. (RabbitMQ)
 
 HostedServices fully support Dependecy Injection just like controllers.
 
